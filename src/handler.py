@@ -106,7 +106,6 @@ class DataHandler(object):
         "DHP": "DHP",
         "DRSC": "DRSC",
         "DRscDB": "DRscDB",
-        "DroID": "DroID",
         "DSHB": "DSHB",
         "ECOGENE": "ecogene",
         "EMBL-EBI Single Cell Expression Atlas": "GXA_SC",
