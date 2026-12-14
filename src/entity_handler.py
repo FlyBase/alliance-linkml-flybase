@@ -36,6 +36,13 @@ import agr_datatypes
 import fb_datatypes
 from handler import DataHandler
 
+# FTA-244: chado synonym types left out of the Alliance export for every data class. Decided by Steven
+# (FTA-244, 2026-08-19 and 2026-09-02, Gillian agreeing 2026-09-01): "nickname" synonyms are an internal
+# curation aid, and where a nickname is a real alternative name it is also curated as an ordinary synonym.
+# Filtering is on the chado type, not on the LinkML name type: "nickname" and "synonym" both map to
+# "unspecified", and dropping that would also drop every ordinary chado synonym.
+EXCLUDED_SYNONYM_TYPES = ('nickname',)
+
 
 class PrimaryEntityHandler(DataHandler):
     """A generic data handler for that gets FlyBase data for first class entities.
@@ -1096,10 +1103,10 @@ class PrimaryEntityHandler(DataHandler):
         """Synthesize synonyms from Synonym association objects."""
         self.log.info('#### Synthesize synonyms.')
         # Dict for converting FB synonym types to AGR synonym types.
+        # Types in EXCLUDED_SYNONYM_TYPES ("nickname") are skipped below and need no entry here.
         synonym_type_conversion = {
             'symbol': 'nomenclature_symbol',
             'fullname': 'full_name',
-            'nickname': 'unspecified',
             'synonym': 'unspecified',
         }
         # AGR name types that represent a symbol, as opposed to a full name or a plain synonym.
@@ -1112,9 +1119,14 @@ class PrimaryEntityHandler(DataHandler):
         # lineIDs or FBsn stock IDs as systematic names would need a chado flag, not a string pattern,
         # and is deliberately out of scope here.
         retype_systematic_names = self.datatype == 'gene'
+        excluded_counter = 0
         for fb_data_entity in self.fb_data_entities.values():
             # For each entity, gather synonym_id-keyed dict of synonym info.
             for feat_syno in fb_data_entity.synonyms:
+                # FTA-244: never export nicknames (see EXCLUDED_SYNONYM_TYPES).
+                if feat_syno.synonym.type.name in EXCLUDED_SYNONYM_TYPES:
+                    excluded_counter += 1
+                    continue
                 try:
                     fb_data_entity.synonym_dict[feat_syno.synonym_id]['is_current'].append(feat_syno.is_current)
                     fb_data_entity.synonym_dict[feat_syno.synonym_id]['is_internal'].append(feat_syno.is_internal)
@@ -1174,6 +1186,7 @@ class PrimaryEntityHandler(DataHandler):
                 # Pick out current full name for the entity.
                 if syno_dict['is_current'] is True and syno_dict['name_type_name'] == 'full_name':
                     fb_data_entity.curr_fb_fullname = syno_dict['display_text']
+        self.log.info(f'Skipped {excluded_counter} synonym associations of excluded chado types {EXCLUDED_SYNONYM_TYPES}.')
         return
 
     def synthesize_pubs(self):
