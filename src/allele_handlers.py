@@ -25,17 +25,16 @@ from harvdev_utils.reporting import (
     Cvterm, Feature, FeatureCvterm, FeatureGenotype, FeatureRelationship,
     Featureprop, Genotype, Phenotype, PhenotypeCvterm, Phenstatement, Pub
 )
+from entity_handler import EXCLUDED_SYNONYM_TYPES
 from utils import export_chado_data
 
 BALANCER_MERGE_EXPECTED = 38     # FTA-236: curated "merge with parent" flags in chado as of 2026-08-14.
 BALANCER_RENAME_EXPECTED = 24    # FTA-237: curated "use balancer symbol and fullname" flags in chado as of 2026-08-14.
-# FTA-236: chado synonym types NOT grafted from a balancer onto its parent aberration. Steven's
-# decision (FTA-236 comment, 2026-08-19): exclude "nickname" from the balancer export. Filtering is
-# on the chado type deliberately - synthesize_synonyms() maps both "nickname" and "synonym" to the
-# LinkML name type "unspecified", so filtering on that would also drop every ordinary chado synonym
-# (162,999 rows against 482 nicknames). Whether nicknames should go from the export generally is
-# FTA-244; this constant is scoped to the graft only.
-BALANCER_EXCLUDED_SYNONYM_TYPES = ('nickname',)
+# FTA-236: chado synonym types NOT grafted from a balancer onto its parent aberration. Since FTA-244,
+# synthesize_synonyms() drops these types for every entity, so the graft filter no longer changes the
+# export; it is kept so that the "synonyms" count in the balancer merge report counts only what is
+# actually exported.
+BALANCER_EXCLUDED_SYNONYM_TYPES = EXCLUDED_SYNONYM_TYPES
 
 
 class MetaAlleleHandler(FeatureHandler):
